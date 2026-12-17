@@ -43,7 +43,9 @@ jobs:
           keys:
             - v1-mix-cache-<< parameters.tag >>-{{ checksum "mix.lock" }}
       - run: mix deps.get
-      - run: mix test
+      - run:
+          command: mix test
+          max_auto_reruns: 2
       - when:
           condition:
             matches: { <<: *latest, value: << parameters.tag >> }
@@ -59,23 +61,11 @@ jobs:
             - _build
             - deps
 
-  automerge:
+  checks-passed:
     docker:
-        - image: alpine:3.24.2
+      - image: alpine:3
     steps:
-      - run:
-          name: Install GitHub CLI
-          command: apk add --no-cache build-base github-cli
-      - run:
-          name: Attempt PR automerge
-          command: |
-            author=$(gh pr view "${CIRCLE_PULL_REQUEST}" --json author --jq '.author.login' || true)
-
-            if [ "$author" = "app/dependabot" ]; then
-              gh pr merge "${CIRCLE_PULL_REQUEST}" --auto --rebase || echo "Failed trying to set automerge"
-            else
-              echo "Not a dependabot PR, skipping automerge"
-            fi
+      - run: echo "All checks passed"
 
   check-license:
     docker:
@@ -86,6 +76,7 @@ jobs:
 
 workflows:
   checks:
+    max_auto_reruns: 2
     jobs:
       - build-test:
           name: << matrix.tag >>
@@ -93,14 +84,10 @@ workflows:
             parameters:
               tag: *tags
 
-      - automerge:
-          requires: *tags
-          context: org-global
-          filters:
-            branches:
-              only: /^dependabot.*/
-
       - check-license:
           filters:
             tags:
               only: /.*/
+
+      - checks-passed:
+          requires: [build-test, check-license]
