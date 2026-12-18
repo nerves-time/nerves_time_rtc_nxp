@@ -11,7 +11,7 @@ defmodule NervesTime.RTC.NXP.MixProject do
     [
       app: :nerves_time_rtc_nxp,
       version: @version,
-      elixir: "~> 1.13",
+      elixir: "~> 1.17",
       description: description(),
       package: package(),
       source_url: @source_url,
